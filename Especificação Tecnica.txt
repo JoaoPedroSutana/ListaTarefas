@@ -1,0 +1,287 @@
+ESPECIFICAÇÃO TÉCNICA
+APLICATIVO LISTA DE TAREFAS
+
+Versão do documento: 1.0
+Data: 02/12/2026
+Projeto: ListaTarefas
+Pacote Android: com.example.listatarefas
+
+1. OBJETIVO E ESCOPO
+
+O aplicativo permite cadastrar, editar, organizar, concluir e excluir tarefas em um dispositivo Android.
+Também mantém um Registro para tarefas comuns concluídas e oferece lembretes locais para tarefas com agendamento.
+
+Os dados são gravados em um banco SQLite local. No código analisado não há
+cadastro de usuário, API remota, sincronização entre dispositivos ou serviço
+de mensagens externo. O escopo desta especificação é o comportamento já
+implementado; ela não representa funcionalidades futuras.
+
+2. PERFIL DE USO E NAVEGAÇÃO
+
+O aplicativo é de uso local e individual. A tela principal permite abrir o
+cadastro de uma tarefa ou acessar o Registro. Ao tocar em uma tarefa, o usuário
+abre o formulário de edição. O botão de voltar do Android retorna à tela
+anterior.
+
+2.1 Tela principal
+
+- Apresenta as tarefas que ainda estão ativas e todas as tarefas periódicas.
+- Ordena as tarefas importantes primeiro. Dentro de cada grupo, as mais
+  recentes (maior ID) aparecem antes.
+- Exibe título, descrição quando preenchida, resumo do agendamento quando
+  existente, indicador de importância, caixa de conclusão e botão de exclusão.
+- Tocar no cartão abre a edição; marcar a caixa altera o estado de conclusão.
+- O botão flutuante de adição abre um cadastro novo. O botão de pasta abre o
+  Registro.
+- Quando não há tarefas para exibir, apresenta uma mensagem de lista vazia.
+
+2.2 Cadastro e edição
+
+O formulário contém título, descrição, os controles Importante, Periódica e
+Notificação, o campo Data ou período, Salvar e Cancelar. O mesmo formulário é
+usado para cadastrar e editar. Na edição, o ID é recebido pela intent e os
+dados existentes preenchem os campos.
+
+O título e a descrição são obrigatórios no comportamento atual. O título é
+removido de espaços nas extremidades antes de ser gravado. A descrição também
+é aparada e não pode ficar vazia. O campo de agendamento não aceita digitação
+direta: abre as opções de data ou repetição.
+
+Ao salvar um cadastro novo, o DAO insere a tarefa e retorna o ID gerado pelo
+SQLite. Na edição, o DAO atualiza o registro existente. Se a gravação tiver
+sucesso, o agendamento é sincronizado e a tela fecha; se falhar, o aplicativo
+exibe uma mensagem de erro.
+
+2.3 Registro
+
+O Registro mostra tarefas concluídas que não são periódicas. Uma tarefa
+periódica concluída continua na tela principal, portanto não aparece no
+Registro. No Registro, desmarcar a caixa reabre a tarefa e faz com que ela
+volte à lista principal. Também é possível editar ou excluir um item.
+
+3. REQUISITOS FUNCIONAIS IMPLEMENTADOS
+
+RF-01 — Criar tarefa: gravar título, descrição, tipo, importância, estado de
+notificação, dados de agendamento, horário e estado de conclusão.
+
+RF-02 — Editar tarefa: localizar pelo ID e permitir alterar os campos do
+formulário. O estado de conclusão existente é preservado durante a edição.
+
+RF-03 — Validar formulário: exigir título e descrição. Exigir um agendamento
+quando Periódica ou Notificação estiver ativa. Uma tarefa periódica não pode
+usar o tipo de agendamento DATA.
+
+RF-04 — Marcar importância: exibir o indicador de importância e posicionar as
+tarefas importantes antes das demais. Ao ativar Importante, o aplicativo
+também ativa Notificação. Se Notificação for desligada enquanto Importante
+estiver ativa, exibe um aviso; o aviso, por si só, não bloqueia a alteração.
+
+RF-05 — Concluir tarefa comum: gravar a tarefa como concluída, removê-la da
+lista principal e apresentá-la no Registro.
+
+RF-06 — Concluir tarefa periódica: gravar a tarefa como concluída sem removê-la
+da tela principal. Na ocorrência agendada seguinte, o worker reabre a tarefa
+(concluida = falso), atualiza o banco e mantém a repetição.
+
+RF-07 — Excluir tarefa: solicitar confirmação, cancelar o trabalho de
+notificação associado e remover o registro do banco.
+
+RF-08 — Notificar: quando a permissão e as notificações do sistema estiverem
+ativas, publicar um lembrete com o título da tarefa e sua descrição. Se não
+houver descrição utilizável, usar o texto padrão do aplicativo.
+
+RF-09 — Manter agendamentos: ao retornar à tela principal, verificar as
+tarefas salvas e garantir que os trabalhos elegíveis estejam registrados no
+WorkManager sem duplicar um trabalho já existente.
+
+4. REGRAS DE AGENDAMENTO E NOTIFICAÇÃO
+
+O horário padrão dos lembretes é 09:00. O formulário não tem seletor de hora.
+Se uma tarefa editada já tiver hora salva e a notificação continuar ativa,
+essa hora é preservada; em novos cadastros, usa-se o padrão. As datas são
+interpretadas no calendário e horário local do dispositivo.
+
+Tipos armazenados na coluna agendamento_tipo:
+
+DATA
+  Data única no formato yyyy-MM-dd. Disponível para tarefa não periódica. O
+  horário é o salvo na tarefa ou 09:00. Depois que esse instante passa, não é
+  gerada uma notificação retroativa.
+
+DIARIA
+  Repetição diária. O valor salvo é "1"; o agendador usa o tipo para calcular
+  a próxima ocorrência no horário da tarefa ou às 09:00.
+
+DIA_MES
+  Repetição em um dia do mês, valor de 1 a 31. Se o mês não tiver o dia
+  escolhido, usa o último dia disponível daquele mês.
+
+DIA_SEMANA
+  Repetição semanal. O valor é de 1 a 7, com segunda-feira = 1 e domingo = 7.
+  A ordem corresponde à lista de dias apresentada no aplicativo.
+
+INTERVALO_DIAS
+  Repetição a cada X dias. X deve ser um inteiro maior que zero. A primeira
+  ocorrência é calculada a partir do momento do agendamento acrescido do
+  intervalo, ajustada para o horário salvo ou 09:00; as seguintes avançam a
+  partir da ocorrência anterior.
+
+Uma tarefa normal com notificação ativa e agendamento recorrente recebe
+notificações sucessivas até ser concluída ou ter a notificação desativada.
+Uma tarefa normal concluída não recebe novos lembretes. Tarefas periódicas
+continuam agendadas mesmo com Notificação desligada: nesse caso, o trabalho é
+usado para reabrir a tarefa na próxima ocorrência, sem publicar aviso.
+
+Quando um horário recorrente já passou (por exemplo, após o dispositivo ficar
+desligado), o agendador avança as ocorrências vencidas e registra a próxima
+ocorrência futura; não envia uma série de notificações atrasadas. O WorkManager
+executa trabalho em segundo plano de forma gerenciada pelo Android, portanto o
+horário do lembrete não é um alarme exato garantido ao minuto.
+
+No Android 13 (API 33) ou superior, ao tentar salvar com Notificação ativa e
+sem permissão POST_NOTIFICATIONS, o aplicativo solicita a permissão. Se o
+usuário conceder, a gravação continua. Se negar, o controle Notificação é
+desativado e a gravação não prossegue; o usuário pode ajustar o formulário e
+tentar salvar novamente.
+
+5. MODELO DE DADOS
+
+Entidade: Tarefa
+Tabela: tarefas
+Banco local: tarefas.db
+Versão do esquema: 3
+
+Campo                 Tipo / regra                       Finalidade
+id                    INTEGER, PK, autoincremento         Identificador local
+titulo                TEXT NOT NULL                       Título da tarefa
+tipo                  TEXT NOT NULL, PERIODICA ou NORMAL  Classificação
+descricao             TEXT, aceita NULL                   Texto complementar
+importante            INTEGER, NOT NULL, padrão 0         Ordenação/indicador
+notificacao_ativa      INTEGER, NOT NULL, padrão 0         Estado da notificação
+agendamento_tipo      TEXT, aceita NULL                   Tipo de recorrência
+agendamento_valor     TEXT, aceita NULL                   Data ou parâmetro
+hora_notificacao      TEXT, aceita NULL                   Hora no formato HH:mm
+concluida             INTEGER, NOT NULL, padrão 0         Estado de conclusão
+
+SQLite representa os valores booleanos como 0 ou 1. O modelo Kotlin Tarefa
+usa Long para o ID, String para os textos e Boolean para os estados. Os
+parâmetros do agendamento são armazenados como texto; a validação e conversão
+para número ou data são feitas na camada de aplicação.
+
+O DAO expõe operações para listar, buscar por ID, inserir, atualizar e excluir.
+Também oferece listagens filtradas para a tela principal e para o Registro.
+As tarefas são consultadas em ordem de importância decrescente e, em empate,
+ID decrescente.
+
+Migração: quando a versão anterior do banco é menor que 3, o helper cria uma
+tabela temporária com o esquema atual, copia os campos conhecidos, normaliza
+o tipo para PERIODICA ou NORMAL, substitui a tabela antiga e renomeia a nova.
+
+6. ARQUITETURA E COMPONENTES
+
+Interface
+  MainActivity — carrega a lista, encaminha para cadastro/Registro, conclui e
+  exclui tarefas e solicita a sincronização dos lembretes.
+  CadastroActivity — valida, cria ou edita tarefas e solicita a permissão de
+  notificação quando necessário.
+  RegistroActivity — lista tarefas comuns concluídas e permite reabrir,
+  editar ou excluir itens.
+  TarefaAdapter — vincula cada tarefa ao cartão, apresenta descrição e resumo
+  do agendamento, indicador de importância e ações do item.
+
+Dados
+  Tarefa — modelo de dados da aplicação.
+  TarefaDao — contrato das operações de persistência.
+  TarefaDaoSQLite — implementação do DAO usando SQLiteDatabase, ContentValues
+  e Cursor.
+  BancoHelper — criação, versão e migração do banco SQLite.
+
+Notificações
+  TarefaLembreteAgendador — calcula ocorrências e cria/cancela trabalhos
+  únicos do WorkManager, identificados por tarefa.
+  TarefaNotificacaoWorker — relê a tarefa no banco quando o trabalho executa,
+  verifica seu estado, publica o lembrete quando habilitado e agenda a próxima
+  ocorrência quando aplicável.
+  TarefaNotificacaoHelper — cria o canal de notificação e a notificação do
+  sistema. Ao tocar no aviso, o aplicativo abre a tela principal.
+
+Fluxo resumido:
+  Activities -> TarefaAdapter / TarefaDaoSQLite -> BancoHelper -> SQLite
+  CadastroActivity / MainActivity -> TarefaLembreteAgendador -> WorkManager
+  WorkManager -> TarefaNotificacaoWorker -> TarefaNotificacaoHelper
+
+7. PLATAFORMA, CONFIGURAÇÃO E DEPENDÊNCIAS
+
+- Aplicativo Android nativo, com código Kotlin e layouts XML com View Binding.
+- Namespace e application ID: com.example.listatarefas.
+- minSdk: 24; compileSdk: 37; targetSdk: 37.
+- Compatibilidade de compilação Java configurada para Java 11.
+- Interface baseada em Material 3, Material Components, ConstraintLayout e
+  RecyclerView.
+- Persistência com SQLiteOpenHelper; agendamento de trabalho com WorkManager.
+- A permissão declarada no manifesto para notificações é
+  android.permission.POST_NOTIFICATIONS.
+- O manifesto permite backup Android (allowBackup=true) e referencia arquivos
+  de regras de backup sem inclusões ou exclusões personalizadas configuradas.
+- Não há permissão de Internet declarada no manifesto analisado.
+
+8. TRATAMENTO DE ERROS E ESTADOS VAZIOS
+
+- Título vazio: mostra erro no campo e impede salvar.
+- Descrição vazia: mostra erro no campo e impede salvar.
+- Falta de agendamento quando obrigatório: mostra erro no campo de
+  agendamento e impede salvar.
+- Período DATA com tarefa periódica: mostra mensagem e impede salvar.
+- Intervalo ausente, inválido ou menor que 1: mantém o diálogo aberto e mostra
+  erro no campo numérico.
+- Falha ao inserir ou atualizar: apresenta uma mensagem geral de erro.
+- Permissão negada: desativa Notificação no formulário e mostra uma mensagem.
+- Lista principal sem itens: apresenta mensagem de lista vazia.
+- Registro sem itens: apresenta mensagem de nenhuma tarefa concluída.
+- ID desconhecido no worker: o trabalho termina sem alterar dados.
+
+9. CRITÉRIOS DE ACEITE PARA VALIDAÇÃO
+
+Os cenários abaixo descrevem uma validação recomendada; não significam que
+tenham sido executados durante a elaboração deste documento.
+
+1. Criar e editar uma tarefa com campos válidos; fechar e reabrir o aplicativo
+   para confirmar a persistência local.
+2. Tentar salvar sem título, sem descrição e sem agendamento quando exigido;
+   confirmar os erros correspondentes.
+3. Ativar Importante e confirmar a ativação de Notificação e a posição da
+   tarefa no início da lista.
+4. Concluir uma tarefa NORMAL; confirmar sua saída da lista principal e
+   entrada no Registro. Desmarcá-la no Registro e confirmar seu retorno.
+5. Concluir uma tarefa PERIODICA; confirmar que continua na lista principal e
+   que é reaberta na ocorrência seguinte.
+6. Validar as opções diária, dia do mês (incluindo meses curtos), dia da
+   semana e intervalo de dias.
+7. Validar uma tarefa de data única futura e confirmar que não há disparo
+   retroativo quando a data/hora já passou.
+8. Testar permissão de notificação concedida e negada em Android 13 ou
+   superior; conferir também o canal de notificação do sistema.
+9. Excluir tarefa com lembrete e confirmar que o item é removido e seu trabalho
+   agendado é cancelado.
+
+10. OBSERVAÇÕES SOBRE O ESTADO ATUAL
+
+- Embora descricao seja nullable no modelo e no banco, o formulário atual
+  exige descrição antes de salvar.
+- O horário não pode ser escolhido na interface; o padrão implementado é
+  09:00.
+- Importante ativa Notificação automaticamente. Desligar Notificação depois
+  exibe um aviso, mas não impede a combinação Importante=true e
+  notificacaoAtiva=false.
+- Uma tarefa NORMAL pode guardar um tipo de período com notificações desligadas,
+  mas esse estado não produz trabalho de lembrete. O agendador só agenda tarefa
+  NORMAL quando a notificação está ativa; tarefa PERIODICA é agendada para
+  controlar a reabertura, mesmo sem notificação.
+- A precisão temporal depende da política de execução em segundo plano do
+  Android e do WorkManager.
+
+11. VALIDAÇÃO DESTE DOCUMENTO
+
+Esta especificação foi preparada pela leitura dos arquivos Kotlin, layouts,
+manifesto, recursos e configurações Gradle existentes no projeto. Build e
+testes automatizados não foram executados durante a elaboração do documento.

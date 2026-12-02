@@ -1,0 +1,57 @@
+<resources>
+    <string name="app_name">Lista de Tarefas</string>
+    <string name="adicionar_tarefa">Adicionar tarefa</string>
+    <string name="bem_vindo">Bem vindo</string>
+    <string name="nova_tarefa">Nova Tarefa</string>
+    <string name="registro">Registro</string>
+    <string name="titulo_da_tarefa">Título da tarefa</string>
+    <string name="descricao_da_tarefa">Descrição</string>
+    <string name="salvar_tarefa">Salvar Tarefa</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="tarefa_periodica">Periódica</string>
+    <string name="excluir_tarefa">Excluir tarefa</string>
+    <string name="tarefa_importante">Importante</string>
+    <string name="notificacao">Notificação</string>
+    <string name="aviso">Aviso</string>
+    <string name="aviso_notificacao_importante">Caso desative a notificação você tem risco de esquecer a tarefa</string>
+    <string name="entendido">Entendido</string>
+    <string name="data_ou_periodo_opcional">Data ou período (opcional)</string>
+    <string name="agendamento_obrigatorio">Escolha uma data ou período</string>
+    <string name="selecione_agendamento">Selecione uma data ou período</string>
+    <string name="tipo_data_especifica">Data específica</string>
+    <string name="tipo_diaria">Diária</string>
+    <string name="tipo_dia_mes">Dia do mês</string>
+    <string name="tipo_dia_semana">Dia da semana</string>
+    <string name="tipo_intervalo_dias">A cada X dias</string>
+    <string name="resumo_data">Data: %1$s</string>
+    <string name="resumo_diaria">Todos os dias</string>
+    <string name="resumo_dia_mes">Todo dia %1$d do mês</string>
+    <string name="resumo_dia_semana">Semanal: %1$s</string>
+    <string name="resumo_intervalo">A cada %1$d dias</string>
+    <string name="exemplo_intervalo">Número de dias</string>
+    <string name="intervalo_invalido">Informe um número maior que zero</string>
+    <string name="ok">OK</string>
+    <string name="dias_semana_titulo">Escolha o dia da semana</string>
+    <string name="dias_mes_titulo">Escolha o dia do mês</string>
+    <string name="periodo_para_periodica">Escolha um período para a tarefa periódica</string>
+    <string name="editar_tarefa">Editar tarefa</string>
+    <string name="titulo_obrigatorio">Informe o título da tarefa</string>
+    <string name="erro_salvar_tarefa">Não foi possível salvar a tarefa</string>
+    <string name="lista_vazia">Nenhuma tarefa cadastrada. Toque em + para adicionar.</string>
+    <string name="confirmar_exclusao_tarefa">Deseja excluir “%1$s”?</string>
+    <string name="descricao_obrigatorio">Informe a descrição da tarefa</string>
+    <string name="excluir">Excluir</string>
+    <string name="canal_lembretes_nome">Lembretes de tarefas</string>
+    <string name="canal_lembretes_descricao">Avisos sobre tarefas agendadas</string>
+    <string name="lembrete_tarefa_texto">Está na hora de realizar esta tarefa.</string>
+    <string name="permissao_notificacao_negada">Permita notificações para receber lembretes.</string>
+    <string-array name="dias_semana">
+        <item>Segunda-feira</item>
+        <item>Terça-feira</item>
+        <item>Quarta-feira</item>
+        <item>Quinta-feira</item>
+        <item>Sexta-feira</item>
+        <item>Sábado</item>
+        <item>Domingo</item>
+    </string-array>
+</resources>
